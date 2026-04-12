@@ -34,7 +34,7 @@ CHANNELS = [
     {"name": "Channel 4", "link": "https://t.me/OX_OFFLINE_BACKUP"},
 ]
 
-# ================= START COMMAND ================= #
+# ================= COMMANDS ================= #
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
@@ -71,6 +71,25 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup(keyboard)
         )
 
+# --- নতুন ক্লিয়ার কমান্ড ---
+async def clear_stock_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.message.from_user.id != ADMIN_ID: return
+    
+    if not context.args:
+        await update.message.reply_text("❌ ব্যবহারের নিয়ম: `/clear CountryName` অথবা `/clear ALL`")
+        return
+
+    target = " ".join(context.args)
+
+    if target.upper() == "ALL":
+        stock.clear()
+        await update.message.reply_text("✅ All stock cleared successfully!")
+    elif target in stock:
+        del stock[target]
+        await update.message.reply_text(f"✅ Stock for '{target}' has been deleted!")
+    else:
+        await update.message.reply_text(f"❌ '{target}' ক্যাটাগরি খুঁজে পাওয়া যায়নি।")
+
 # ================= USER ================= #
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -100,7 +119,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "👥 Invite & Earn":
         await update.message.reply_text("Coming soon...")
 
-# ================= BUTTONS (পরিবর্তন এখানে) ================= #
+# ================= BUTTONS ================= #
 
 async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -134,7 +153,6 @@ async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
             [InlineKeyboardButton("📩 OTP Group", url="https://t.me/OX_OFFLINE_OTP")]
         ]
         
-        # এখানে WhatsApp শব্দ কমিয়ে ইংলিশ টেক্সট অ্যাড করা হয়েছে
         await query.edit_message_text(
             f"📱 {country_key} Number:\n\n`{number}`\n\n"
             f"📩 OTP will be delivered via our OTP Group.\n"
@@ -233,6 +251,7 @@ def main():
     app = ApplicationBuilder().token(TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("clear", clear_stock_command)) # নতুন হ্যান্ডলার
     app.add_handler(CommandHandler("admin", admin_panel))
     app.add_handler(CallbackQueryHandler(button_click))
     app.add_handler(MessageHandler(filters.Document.ALL, handle_file))
